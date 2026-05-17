@@ -18,6 +18,7 @@ const mimeTypes = {
   ".png": "image/png",
   ".webp": "image/webp",
   ".mp3": "audio/mpeg",
+  ".pdf": "application/pdf",
 };
 
 function sendText(response, status, text) {

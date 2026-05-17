@@ -81,6 +81,15 @@ function escapeHtml(value) {
   return String(value ?? "").replace(/[&<>"']/g, ch => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[ch]));
 }
 
+function slugify(value) {
+  return String(value ?? "")
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-zA-Z0-9\u4e00-\u9fff]+/g, "_")
+    .replace(/^_+|_+$/g, "")
+    .slice(0, 72) || "item";
+}
+
 function getFilteredRows() {
   const term = q.value.trim().toLowerCase();
   return resources.filter(row => {
@@ -142,6 +151,9 @@ function render() {
     const fallback = row.local_cover_file || "";
     const image = row.point_print_cover_file || row.point_cover_file || row.image_url || fallback;
     const playableAudio = row.point_audio_file || row.local_audio_file;
+    const songPageBase = row.lang === "en" ? row.id + "__" + slugify(row.title) : "";
+    const songPage = songPageBase ? "song_pages/pages/" + songPageBase + ".html" : "";
+    const songPdf = songPageBase ? "song_pages/pdfs/" + songPageBase + ".pdf" : "";
     const player = row.local_audio_exists
       ? '<audio controls preload="none" src="' + escapeHtml(playableAudio) + '"></audio>'
       : '<span class="status">未放入本地音频</span>';
@@ -158,6 +170,8 @@ function render() {
       player +
       '<div class="actions">' +
       (row.point_audio_file ? '<a class="button" target="_blank" href="' + escapeHtml(row.point_audio_file) + '">点读音频</a>' : '') +
+      (songPage ? '<a class="button" target="_blank" href="' + escapeHtml(songPage) + '">整页预览</a>' : '') +
+      (songPdf ? '<a class="button" target="_blank" href="' + escapeHtml(songPdf) + '">整页 PDF</a>' : '') +
       '<a class="button primary" target="_blank" href="' + escapeHtml(row.audio_resource_url) + '">获取/购买音源</a>' +
       (row.youtube_video_url
         ? '<a class="button" target="_blank" href="' + escapeHtml(row.youtube_video_url) + '">YouTube 视频</a>'

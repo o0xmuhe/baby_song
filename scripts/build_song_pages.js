@@ -70,6 +70,12 @@ function writeCsv(filePath, rows, fields) {
   fs.writeFileSync(filePath, `${lines.join("\n")}\n`, "utf8");
 }
 
+function writeIfChanged(filePath, content) {
+  if (fs.existsSync(filePath) && fs.readFileSync(filePath, "utf8") === content) return false;
+  fs.writeFileSync(filePath, content, "utf8");
+  return true;
+}
+
 function slugify(input) {
   return (
     String(input)
@@ -220,10 +226,118 @@ function lyricBlocks(text) {
     .filter((block) => block.length);
 }
 
-function lyricClass(lineCount) {
-  if (lineCount > 24) return "micro";
-  if (lineCount > 16) return "compact";
-  return "";
+function estimateLyricWeight(blocks, charsPerLine) {
+  return blocks.reduce(
+    (total, block) =>
+      total +
+      1.35 +
+      block.reduce((sum, line) => sum + Math.max(1, Math.ceil(String(line).length / charsPerLine)), 0),
+    0,
+  );
+}
+
+function lyricLayout(title, blocks) {
+  const lines = blocks.flat();
+  const longest = lines.reduce((max, line) => Math.max(max, String(line).length), 0);
+  const count = lines.length;
+  const titleLength = String(title || "").length;
+  const candidates = [
+    {
+      className: "layout-standard",
+      columns: 1,
+      charsPerLine: 44,
+      maxColumnWeight: 21,
+      maxRawLinesPerColumn: 20,
+      fontPt: 11.2,
+      lineMm: 5.6,
+      sectionPt: 8.5,
+      titleCapPt: 34,
+    },
+    {
+      className: "layout-compact",
+      columns: 1,
+      charsPerLine: 54,
+      maxColumnWeight: 31,
+      maxRawLinesPerColumn: 23,
+      fontPt: 9.2,
+      lineMm: 4.35,
+      sectionPt: 7.6,
+      titleCapPt: 29,
+    },
+    {
+      className: "layout-dense",
+      columns: 2,
+      charsPerLine: 55,
+      maxColumnWeight: 42,
+      maxRawLinesPerColumn: 24,
+      fontPt: 7.4,
+      lineMm: 3.25,
+      sectionPt: 6.6,
+      titleCapPt: 24,
+    },
+    {
+      className: "layout-tight",
+      columns: 2,
+      charsPerLine: 64,
+      maxColumnWeight: 51,
+      maxRawLinesPerColumn: 38,
+      fontPt: 6.4,
+      lineMm: 2.75,
+      sectionPt: 5.8,
+      titleCapPt: 21,
+    },
+    {
+      className: "layout-ultra layout-three",
+      columns: 3,
+      charsPerLine: 48,
+      maxColumnWeight: 43,
+      maxRawLinesPerColumn: 38,
+      fontPt: 5.8,
+      lineMm: 2.22,
+      sectionPt: 5.1,
+      titleCapPt: 18,
+    },
+    {
+      className: "layout-ultra",
+      columns: 2,
+      charsPerLine: 72,
+      maxColumnWeight: 63,
+      maxRawLinesPerColumn: 58,
+      fontPt: 5.7,
+      lineMm: 2.32,
+      sectionPt: 5.1,
+      titleCapPt: 18,
+    },
+  ];
+
+  const chosen =
+    candidates.find((candidate) => {
+      const weight = estimateLyricWeight(blocks, candidate.charsPerLine);
+      return (
+        weight / candidate.columns <= candidate.maxColumnWeight &&
+        count / candidate.columns <= candidate.maxRawLinesPerColumn &&
+        longest <= candidate.charsPerLine * 1.75
+      );
+    }) || candidates[candidates.length - 1];
+
+  const titlePt = Math.min(parseFloat(titleSize(title)), chosen.titleCapPt);
+  const titleSizePt = Math.max(chosen.className === "layout-ultra" ? 15 : 17, titleLength > 64 ? titlePt - 2 : titlePt);
+  const weight = estimateLyricWeight(blocks, chosen.charsPerLine);
+
+  return {
+    ...chosen,
+    lineCount: count,
+    longestLine: longest,
+    weight,
+    titleSize: `${titleSizePt}pt`,
+    style: [
+      `--title-size: ${titleSizePt}pt`,
+      `--lyrics-columns: ${chosen.columns}`,
+      `--lyrics-font: ${chosen.fontPt}pt`,
+      `--lyrics-line-min: ${chosen.lineMm}mm`,
+      `--section-font: ${chosen.sectionPt}pt`,
+    ].join("; "),
+  };
 }
 
 function notes(row) {
@@ -241,7 +355,53 @@ function notes(row) {
     .join(" / ");
 }
 
-function renderLyrics(row, lyricsText) {
+function columnizeLyrics(blocks, layout) {
+  const units = [];
+  let lineNumber = 1;
+  for (const [index, block] of blocks.entries()) {
+    units.push({
+      type: "section",
+      label: index === 0 ? "Lyrics" : `Part ${index + 1}`,
+      weight: 1.35,
+    });
+    for (const line of block) {
+      units.push({
+        type: "line",
+        line,
+        number: lineNumber,
+        weight: Math.max(1, Math.ceil(String(line).length / layout.charsPerLine)),
+      });
+      lineNumber += 1;
+    }
+  }
+
+  const columns = Array.from({ length: layout.columns }, () => []);
+  const totalWeight = units.reduce((sum, unit) => sum + unit.weight, 0);
+  const targetWeight = Math.ceil(totalWeight / layout.columns);
+  let columnIndex = 0;
+  let currentWeight = 0;
+
+  for (const unit of units) {
+    const hasContent = columns[columnIndex].some((item) => item.type === "line");
+    const shouldBreak =
+      columnIndex < layout.columns - 1 &&
+      hasContent &&
+      currentWeight + unit.weight > targetWeight &&
+      (unit.type === "section" || currentWeight >= targetWeight * 0.72);
+
+    if (shouldBreak) {
+      columnIndex += 1;
+      currentWeight = 0;
+    }
+
+    columns[columnIndex].push(unit);
+    currentWeight += unit.weight;
+  }
+
+  return columns;
+}
+
+function renderLyrics(row, lyricsText, layout) {
   const blocks = lyricBlocks(lyricsText);
   if (!blocks.length) {
     return `
@@ -251,22 +411,39 @@ function renderLyrics(row, lyricsText) {
           </div>`;
   }
 
-  const html = [];
-  let counter = 1;
-  for (const [index, block] of blocks.entries()) {
-    html.push(`<div class="section">${index === 0 ? "Lyrics" : `Part ${index + 1}`}</div>`);
-    html.push(`<ol class="stave" start="${counter}">`);
-    for (const line of block) html.push(`<li>${escapeHtml(line)}</li>`);
-    html.push("</ol>");
-    counter += block.length;
+  const columns = columnizeLyrics(blocks, layout);
+  const html = [`<div class="lyrics-flow" style="${escapeHtml(layout.style)}">`];
+  for (const column of columns) {
+    html.push('<div class="lyrics-column">');
+    let openList = false;
+    for (const unit of column) {
+      if (unit.type === "section") {
+        if (openList) {
+          html.push("</ol>");
+          openList = false;
+        }
+        html.push(`<div class="section">${escapeHtml(unit.label)}</div>`);
+      } else {
+        if (!openList) {
+          html.push('<ol class="stave">');
+          openList = true;
+        }
+        html.push(
+          `<li><span class="line-number">${String(unit.number).padStart(2, "0")}</span><span class="lyric-line">${escapeHtml(unit.line)}</span></li>`,
+        );
+      }
+    }
+    if (openList) html.push("</ol>");
+    html.push("</div>");
   }
+  html.push("</div>");
   return html.join("\n");
 }
 
 function renderPage(row, lyricsText) {
   const id = row.id;
-  const allLines = lyricBlocks(lyricsText).flat();
-  const densityClass = lyricClass(allLines.length);
+  const blocks = lyricBlocks(lyricsText);
+  const layout = lyricLayout(row.title, blocks);
   const title = escapeHtml(row.title);
   const noteText = notes(row) || "Super Simple Songs";
   return `<!doctype html>
@@ -278,7 +455,7 @@ function renderPage(row, lyricsText) {
     <link rel="stylesheet" href="../song-page.css" />
   </head>
   <body>
-    <main class="sheet ${densityClass}" aria-label="${title} printable song page">
+    <main class="sheet ${layout.className}" aria-label="${title} printable song page" data-lines="${layout.lineCount}" data-weight="${Math.round(layout.weight)}">
       <section class="page">
         <div class="corner-code">
           <strong>${escapeHtml(row.point_code)}</strong>
@@ -287,13 +464,13 @@ function renderPage(row, lyricsText) {
 
         <article class="lyrics">
           <div class="eyebrow">Super Simple Songs</div>
-          <h1 style="--title-size: ${titleSize(row.title)}">${title}</h1>
+          <h1 style="--title-size: ${layout.titleSize}">${title}</h1>
           <div class="meta">
             <span class="pill">${escapeHtml(row.point_code)}</span>
             <span class="pill">Sticker ${escapeHtml(row.point_sticker_number)}</span>
             <span class="pill">${escapeHtml(id)}</span>
           </div>
-${renderLyrics(row, lyricsText)}
+${renderLyrics(row, lyricsText, layout)}
           <div class="notes">
             <span class="dot" aria-hidden="true"></span>
             <span>${escapeHtml(noteText)}</span>
@@ -330,19 +507,34 @@ ${renderLyrics(row, lyricsText)}
 `;
 }
 
+function pageFileName(row) {
+  return `pages/${row.id}__${slugify(row.title)}.html`;
+}
+
+function pdfFileName(row) {
+  return `pdfs/${row.id}__${slugify(row.title)}.pdf`;
+}
+
 function renderIndex(rows, lyrics) {
-  const items = rows
-    .map((row) => {
-      const page = `pages/${row.id}__${slugify(row.title)}.html`;
-      const hasLyrics = lyrics.has(row.id);
-      return `<a class="card" href="${page}">
-        <img src="assets/${row.id}/cover.jpg" alt="${escapeHtml(row.title)} cover" />
-        <span class="code">${escapeHtml(row.point_code)}</span>
-        <strong>${escapeHtml(row.title)}</strong>
-        <small>${hasLyrics ? "lyrics ready" : "lyrics pending"} · ${escapeHtml(row.id)}</small>
-      </a>`;
-    })
-    .join("\n");
+  const items = rows.map((row) => {
+    const page = pageFileName(row);
+    const pdf = pdfFileName(row);
+    const pdfExists = fs.existsSync(path.join(songPagesRoot, pdf));
+    return {
+      id: row.id,
+      title: row.title,
+      point_code: row.point_code,
+      sticker_number: row.point_sticker_number,
+      cover: `assets/${row.id}/cover.jpg`,
+      page,
+      pdf,
+      pdf_exists: pdfExists,
+      has_lyrics: lyrics.has(row.id),
+    };
+  });
+  const pdfReady = items.filter((item) => item.pdf_exists).length;
+  const firstPreview = items.find((item) => item.pdf_exists) || items[0];
+  const data = JSON.stringify(items);
   return `<!doctype html>
 <html lang="en">
   <head>
@@ -350,24 +542,112 @@ function renderIndex(rows, lyrics) {
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Printable Song Pages</title>
     <style>
-      body { margin: 0; background: #f4efe0; color: #243239; font-family: "Avenir Next", "Trebuchet MS", sans-serif; }
-      main { max-width: 1240px; margin: 0 auto; padding: 28px; }
-      h1 { margin: 0 0 8px; font-family: Georgia, "Times New Roman", serif; font-size: 42px; letter-spacing: 0; }
-      p { margin: 0 0 24px; color: #687974; font-weight: 650; }
-      .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 16px; }
-      .card { position: relative; display: grid; gap: 9px; min-height: 292px; padding: 12px; border: 1px solid rgba(36,50,57,.14); border-radius: 10px; background: #fffdf5; color: inherit; text-decoration: none; box-shadow: 0 10px 24px rgba(36,50,57,.08); }
-      .card img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; }
+      :root { --ink: #243239; --muted: #687974; --line: rgba(36,50,57,.16); --paper: #fff8e8; --cream: #fffdf5; --leaf: #2f6f73; --coral: #ef735b; --sky: #79cdd3; }
+      * { box-sizing: border-box; }
+      body { margin: 0; background: linear-gradient(135deg, #f4efe0, #ecf4ed); color: var(--ink); font-family: "Avenir Next", "Trebuchet MS", sans-serif; }
+      header { padding: 24px 28px 18px; border-bottom: 1px solid var(--line); background: rgba(255,253,245,.94); }
+      h1 { margin: 0 0 10px; font-family: Georgia, "Times New Roman", serif; font-size: 42px; letter-spacing: 0; }
+      p { margin: 0; color: var(--muted); font-weight: 650; }
+      .summary { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+      .pill { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 999px; background: #fff; color: var(--ink); font-size: 13px; font-weight: 760; }
+      main { display: grid; grid-template-columns: minmax(340px, 1fr) minmax(420px, 46vw); gap: 20px; padding: 22px 28px 32px; }
+      .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 14px; align-content: start; }
+      .card { position: relative; display: grid; gap: 9px; min-height: 334px; padding: 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--cream); color: inherit; box-shadow: 0 10px 24px rgba(36,50,57,.08); }
+      .card.active { outline: 3px solid rgba(47,111,115,.24); border-color: rgba(47,111,115,.46); }
+      .card img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 7px; }
       .card strong { font-size: 16px; line-height: 1.18; }
-      .card small { color: #687974; font-weight: 700; }
-      .code { position: absolute; top: 18px; right: 18px; padding: 6px 9px; border-radius: 999px; background: #243239; color: #fffaf0; font-weight: 900; font-size: 12px; }
+      .card small { color: var(--muted); font-weight: 700; }
+      .code { position: absolute; top: 18px; right: 18px; padding: 6px 9px; border-radius: 999px; background: var(--ink); color: #fffaf0; font-weight: 900; font-size: 12px; }
+      .actions { display: flex; flex-wrap: wrap; gap: 7px; margin-top: auto; }
+      a.button, button.button { display: inline-flex; align-items: center; justify-content: center; min-height: 32px; border: 1px solid var(--line); border-radius: 8px; padding: 0 9px; background: #fff; color: var(--ink); text-decoration: none; font: inherit; font-size: 12px; font-weight: 760; cursor: pointer; }
+      a.button.primary, button.button.primary { border-color: var(--leaf); background: var(--leaf); color: #fff; }
+      .button:disabled { opacity: .48; cursor: default; }
+      .preview { position: sticky; top: 18px; height: calc(100vh - 36px); min-height: 620px; display: grid; grid-template-rows: auto 1fr; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: #fffdf7; box-shadow: 0 18px 46px rgba(36,50,57,.12); }
+      .preview-head { display: grid; gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--line); background: #fff; }
+      .preview-title { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+      .preview-title strong { font-size: 18px; line-height: 1.2; }
+      .preview-title span { padding: 5px 8px; border-radius: 999px; background: rgba(239,115,91,.12); color: #9d3d2d; font-size: 12px; font-weight: 850; white-space: nowrap; }
+      .preview-links { display: flex; flex-wrap: wrap; gap: 8px; }
+      iframe { width: 100%; height: 100%; border: 0; background: #f4efe0; }
+      .empty-preview { display: grid; place-items: center; padding: 28px; color: var(--muted); text-align: center; font-weight: 760; }
+      @media (max-width: 980px) { main { grid-template-columns: 1fr; } .preview { position: static; height: 78vh; min-height: 520px; } }
+      @media (max-width: 560px) { header, main { padding-left: 14px; padding-right: 14px; } h1 { font-size: 32px; } .grid { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); } .card { min-height: 304px; } }
     </style>
   </head>
   <body>
-    <main>
+    <header>
       <h1>Printable Song Pages</h1>
-      <p>${rows.length} pages · ${lyrics.size} with local authorized lyrics · ${rows.length - lyrics.size} pending lyrics import</p>
-      <section class="grid">${items}</section>
+      <p>One printable A4 landscape page per song, with local cover art, video stills, and point-reading code.</p>
+      <div class="summary">
+        <span class="pill">${rows.length} HTML pages</span>
+        <span class="pill">${pdfReady} PDFs ready</span>
+        <span class="pill">${lyrics.size} with local authorized lyrics</span>
+        <span class="pill">${rows.length - lyrics.size} pending lyrics import</span>
+      </div>
+    </header>
+    <main>
+      <section class="grid" id="grid" aria-label="Printable song pages"></section>
+      <aside class="preview" aria-label="Printable page preview">
+        <div class="preview-head">
+          <div class="preview-title">
+            <strong id="previewTitle">${firstPreview ? escapeHtml(firstPreview.title) : "No pages"}</strong>
+            <span id="previewCode">${firstPreview ? escapeHtml(firstPreview.point_code) : ""}</span>
+          </div>
+          <div class="preview-links">
+            <a class="button" id="openHtml" target="_blank" href="${firstPreview ? escapeHtml(firstPreview.page) : "#"}">HTML page</a>
+            <a class="button primary" id="openPdf" target="_blank" href="${firstPreview ? escapeHtml(firstPreview.pdf) : "#"}">PDF file</a>
+          </div>
+        </div>
+        <iframe id="previewFrame" title="Printable page preview" src="${firstPreview ? escapeHtml(firstPreview.page) : "about:blank"}"></iframe>
+      </aside>
     </main>
+    <script>
+      const items = ${data};
+      const grid = document.getElementById("grid");
+      const frame = document.getElementById("previewFrame");
+      const previewTitle = document.getElementById("previewTitle");
+      const previewCode = document.getElementById("previewCode");
+      const openHtml = document.getElementById("openHtml");
+      const openPdf = document.getElementById("openPdf");
+
+      function escapeHtml(value) {
+        return String(value ?? "").replace(/[&<>"']/g, ch => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[ch]));
+      }
+
+      function selectItem(id) {
+        const item = items.find(row => row.id === id);
+        if (!item) return;
+        previewTitle.textContent = item.title;
+        previewCode.textContent = item.point_code;
+        openHtml.href = item.page;
+        openPdf.href = item.pdf;
+        frame.src = item.page;
+        document.querySelectorAll(".card").forEach(card => card.classList.toggle("active", card.dataset.id === id));
+      }
+
+      grid.innerHTML = items.map(item => {
+        const status = (item.pdf_exists ? "PDF ready" : "PDF pending") + " · " + (item.has_lyrics ? "lyrics ready" : "lyrics pending");
+        return '<article class="card" data-id="' + escapeHtml(item.id) + '">' +
+          '<img src="' + escapeHtml(item.cover) + '" alt="' + escapeHtml(item.title) + ' cover" />' +
+          '<span class="code">' + escapeHtml(item.point_code) + '</span>' +
+          '<strong>' + escapeHtml(item.title) + '</strong>' +
+          '<small>' + escapeHtml(status) + ' · ' + escapeHtml(item.id) + '</small>' +
+          '<div class="actions">' +
+          '<button class="button primary" type="button" data-preview="' + escapeHtml(item.id) + '">预览整页</button>' +
+          '<a class="button" target="_blank" href="' + escapeHtml(item.page) + '">HTML</a>' +
+          '<a class="button" target="_blank" href="' + escapeHtml(item.pdf) + '">PDF</a>' +
+          '</div>' +
+          '</article>';
+      }).join("");
+
+      grid.addEventListener("click", event => {
+        const button = event.target.closest("[data-preview]");
+        if (!button) return;
+        selectItem(button.dataset.preview);
+      });
+
+      if (items.length) selectItem(items.find(item => item.pdf_exists)?.id || items[0].id);
+    </script>
   </body>
 </html>
 `;
@@ -397,22 +677,25 @@ async function main() {
   const manifest = [];
   const missingLyrics = [];
   for (const row of rows) {
-    const pageFile = `pages/${row.id}__${slugify(row.title)}.html`;
+    const pageFile = pageFileName(row);
+    const pdfFile = pdfFileName(row);
     const lyricsText = lyrics.get(row.id) || "";
     if (!lyricsText) missingLyrics.push({ id: row.id, title: row.title, point_code: row.point_code });
-    fs.writeFileSync(path.join(songPagesRoot, pageFile), renderPage(row, lyricsText), "utf8");
+    writeIfChanged(path.join(songPagesRoot, pageFile), renderPage(row, lyricsText));
     manifest.push({
       id: row.id,
       title: row.title,
       point_code: row.point_code,
       sticker_number: row.point_sticker_number,
       page_file: `song_pages/${pageFile}`,
+      pdf_file: `song_pages/${pdfFile}`,
+      pdf_exists: fs.existsSync(path.join(songPagesRoot, pdfFile)),
       cover_file: `song_pages/assets/${row.id}/cover.jpg`,
       has_lyrics: Boolean(lyricsText),
     });
   }
 
-  fs.writeFileSync(path.join(songPagesRoot, "index.html"), renderIndex(rows, lyrics), "utf8");
+  writeIfChanged(path.join(songPagesRoot, "index.html"), renderIndex(rows, lyrics));
   fs.writeFileSync(path.join(reportsRoot, "manifest.json"), `${JSON.stringify(manifest, null, 2)}\n`, "utf8");
   writeCsv(path.join(reportsRoot, "missing_lyrics.csv"), missingLyrics, ["id", "title", "point_code"]);
 

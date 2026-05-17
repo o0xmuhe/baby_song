@@ -11,9 +11,12 @@ point_reading/DIYAUDIO/
 # Local runtime and generated scratch files.
 .venv/
 .tmp/
+__pycache__/
 *.log
+song_pages/pdfs/
+models/
+quality/audio_lyric_audit/transcripts/
 
 # OS/editor noise.
 .DS_Store
 Thumbs.db
-

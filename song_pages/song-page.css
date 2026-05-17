@@ -69,10 +69,10 @@ body {
 .page {
   position: relative;
   display: grid;
-  grid-template-columns: 42.5% 57.5%;
+  grid-template-columns: 46% 54%;
   width: 100%;
   height: 100%;
-  padding: 16mm 17mm 14mm;
+  padding: 14mm 15mm 12mm;
 }
 
 .corner-code {
@@ -108,7 +108,13 @@ body {
 
 .lyrics {
   position: relative;
-  padding: 5mm 12mm 5mm 0;
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  flex-direction: column;
+  padding: 4mm 9mm 4mm 0;
+  overflow: hidden;
 }
 
 .eyebrow {
@@ -133,19 +139,21 @@ body {
 
 h1 {
   margin: 0;
-  max-width: 98mm;
+  max-width: 112mm;
   font-family: Georgia, "Times New Roman", serif;
   font-size: var(--title-size, 34pt);
   line-height: 0.98;
   letter-spacing: 0;
   color: var(--ink);
+  overflow-wrap: anywhere;
 }
 
 .meta {
   display: flex;
   flex-wrap: wrap;
   gap: 2.4mm;
-  margin: 5mm 0 7mm;
+  margin: 4mm 0 4mm;
+  flex: 0 0 auto;
 }
 
 .pill {
@@ -159,50 +167,68 @@ h1 {
   white-space: nowrap;
 }
 
+.lyrics-flow {
+  display: grid;
+  grid-template-columns: repeat(var(--lyrics-columns, 1), minmax(0, 1fr));
+  gap: 0 5mm;
+  min-height: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+}
+
+.lyrics-column {
+  min-width: 0;
+  overflow: hidden;
+}
+
 .section {
-  margin-top: 5mm;
+  margin-top: 2.6mm;
+  break-after: avoid;
   color: var(--coral);
-  font-size: 9.5pt;
+  font-size: var(--section-font, 8.5pt);
+  line-height: 1.05;
   font-weight: 900;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 
+.lyrics-column > .section:first-child {
+  margin-top: 0;
+}
+
 .stave {
-  margin: 2mm 0 0;
+  margin: 1.2mm 0 0;
   padding: 0;
   list-style: none;
-  counter-reset: line;
 }
 
 .stave li {
-  counter-increment: line;
   position: relative;
   display: grid;
-  grid-template-columns: 9mm 1fr;
-  min-height: var(--line-height, 8mm);
-  align-items: center;
+  grid-template-columns: 6.4mm minmax(0, 1fr);
+  min-height: var(--lyrics-line-min, 5.6mm);
+  align-items: start;
+  gap: 1.2mm;
+  padding: 0.45mm 0 0.35mm;
   border-bottom: 0.35mm solid var(--line);
   color: #304047;
-  font-size: var(--line-font, 12.2pt);
-  line-height: 1.22;
+  font-size: var(--lyrics-font, 11.2pt);
+  line-height: 1.08;
+  break-inside: avoid;
 }
 
-.stave li::before {
-  content: counter(line, decimal-leading-zero);
+.line-number {
   color: rgba(34, 103, 76, 0.54);
-  font-size: 7.8pt;
+  font-size: max(4.8pt, calc(var(--lyrics-font, 11.2pt) * 0.62));
+  line-height: 1.1;
   font-weight: 900;
 }
 
-.compact .stave li {
-  min-height: var(--line-height, 6.8mm);
-  font-size: var(--line-font, 10.4pt);
-}
-
-.micro .stave li {
-  min-height: var(--line-height, 5.7mm);
-  font-size: var(--line-font, 8.8pt);
+.lyric-line {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  word-break: normal;
+  hyphens: auto;
 }
 
 .lyrics-missing {
@@ -229,16 +255,21 @@ h1 {
 }
 
 .notes {
-  position: absolute;
-  left: 0;
-  bottom: 0;
+  flex: 0 0 auto;
+  margin-top: 3mm;
   display: grid;
   grid-template-columns: auto auto;
-  gap: 3mm;
+  gap: 2.6mm;
   align-items: center;
   color: var(--muted);
   font-size: 8.2pt;
   font-weight: 700;
+  min-width: 0;
+}
+
+.notes span:last-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .dot {
@@ -251,7 +282,8 @@ h1 {
 
 .art {
   position: relative;
-  padding-left: 13mm;
+  min-width: 0;
+  padding-left: 11mm;
 }
 
 .art::before {
@@ -381,6 +413,216 @@ h1 {
   right: 50mm;
   top: 117mm;
   transform: rotate(-32deg);
+}
+
+.layout-dense .page {
+  grid-template-columns: 52% 48%;
+  padding: 12mm 13mm 11mm;
+}
+
+.layout-dense .lyrics {
+  padding-right: 8mm;
+}
+
+.layout-dense .eyebrow,
+.layout-tight .eyebrow,
+.layout-ultra .eyebrow {
+  margin-bottom: 2.4mm;
+  font-size: 8.8pt;
+}
+
+.layout-dense .meta,
+.layout-tight .meta,
+.layout-ultra .meta {
+  gap: 1.5mm;
+  margin: 2.4mm 0 3mm;
+}
+
+.layout-dense .pill,
+.layout-tight .pill,
+.layout-ultra .pill {
+  padding: 1.1mm 2.3mm;
+  font-size: 7.2pt;
+}
+
+.layout-dense .notes,
+.layout-tight .notes,
+.layout-ultra .notes {
+  margin-top: 2mm;
+  font-size: 6.9pt;
+}
+
+.layout-dense .dot,
+.layout-tight .dot,
+.layout-ultra .dot {
+  width: 6.6mm;
+  height: 6.6mm;
+  box-shadow: 0 0 0 1.7mm rgba(79, 155, 99, 0.16);
+}
+
+.layout-tight .page {
+  grid-template-columns: 56% 44%;
+  padding: 11.5mm 12mm 10.5mm;
+}
+
+.layout-tight .lyrics {
+  padding: 3mm 7mm 3mm 0;
+}
+
+.layout-ultra .page {
+  grid-template-columns: 61% 39%;
+  padding: 10.5mm 11.5mm 9.5mm;
+}
+
+.layout-ultra .lyrics {
+  padding: 2.5mm 6mm 2.5mm 0;
+}
+
+.layout-ultra .lyrics-flow {
+  gap: 0 3.8mm;
+}
+
+.layout-three .lyrics-flow {
+  gap: 0 2.8mm;
+}
+
+.layout-ultra .stave li {
+  grid-template-columns: 4.8mm minmax(0, 1fr);
+  gap: 0.8mm;
+  padding: 0.12mm 0 0.08mm;
+  border-bottom-width: 0.18mm;
+  line-height: 1.02;
+}
+
+.layout-three .stave li {
+  grid-template-columns: 4.4mm minmax(0, 1fr);
+}
+
+.layout-ultra .section {
+  margin-top: 1.4mm;
+}
+
+.layout-tight .art,
+.layout-ultra .art {
+  padding-left: 7mm;
+}
+
+.layout-dense .hero {
+  width: 91mm;
+  height: 91mm;
+  border-radius: 13mm;
+}
+
+.layout-dense .wide {
+  width: 108mm;
+  height: 61mm;
+}
+
+.layout-dense .small-a {
+  width: 48mm;
+  height: 36mm;
+}
+
+.layout-dense .small-b {
+  width: 47mm;
+  height: 37mm;
+}
+
+.layout-dense .tap-card {
+  top: 59mm;
+  left: 10mm;
+}
+
+.layout-tight .hero {
+  width: 78mm;
+  height: 78mm;
+  border-radius: 11mm;
+}
+
+.layout-tight .wide {
+  width: 95mm;
+  height: 54mm;
+  bottom: 11mm;
+}
+
+.layout-tight .small-a {
+  top: 13mm;
+  width: 41mm;
+  height: 31mm;
+}
+
+.layout-tight .small-b {
+  width: 40mm;
+  height: 32mm;
+}
+
+.layout-tight .tap-card {
+  top: 51mm;
+  left: 8mm;
+  padding: 3mm 4mm;
+}
+
+.layout-tight .tap-card strong {
+  font-size: 15pt;
+}
+
+.layout-ultra .hero {
+  top: 2mm;
+  right: 1mm;
+  width: 66mm;
+  height: 66mm;
+  border-radius: 10mm;
+}
+
+.layout-ultra .wide {
+  left: 0;
+  bottom: 13mm;
+  width: 82mm;
+  height: 47mm;
+  border-radius: 8mm;
+}
+
+.layout-ultra .small-a {
+  left: 0;
+  top: 12mm;
+  width: 36mm;
+  height: 28mm;
+  border-radius: 6mm;
+}
+
+.layout-ultra .small-b {
+  right: 1mm;
+  bottom: 4mm;
+  width: 34mm;
+  height: 28mm;
+  border-radius: 6mm;
+}
+
+.layout-ultra .tap-card {
+  top: 44mm;
+  left: 5mm;
+  max-width: 40mm;
+  padding: 2.6mm 3.5mm;
+  border-radius: 6mm;
+}
+
+.layout-ultra .tap-card strong {
+  font-size: 13pt;
+}
+
+.layout-ultra .tap-card span {
+  font-size: 6.3pt;
+}
+
+.layout-ultra .sunburst {
+  top: 89mm;
+  width: 24mm;
+  height: 24mm;
+}
+
+.layout-ultra .leaf.two {
+  right: 32mm;
+  top: 98mm;
 }
 
 @media print {

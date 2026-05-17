@@ -11,6 +11,7 @@
   - `point_reading/print/sss_covers_4cm_a4.pdf`
   - `point_reading/print/sss_covers_5cm_a4.pdf`
 - HTML 索引：`index.html`
+- 整页资料索引：`song_pages/index.html`
 - 打印封面：`point_reading/covers/print_jpg/`
 - 原始封面：`point_reading/covers/original/`
 
@@ -40,6 +41,39 @@ http://127.0.0.1:8787/index.html
 
 HTML 页面可以分页查看资源、封面、点读贴编号和本地音频状态。只有本机存在音频文件时，页面里的播放器才能直接播放。
 
+整页资料预览：
+
+```text
+http://127.0.0.1:8787/song_pages/index.html
+```
+
+这个页面按歌曲预览 A4 横版整页材料，并嵌入本地生成的逐首 PDF。主资源索引里的每张卡片也有“整页预览”和“整页 PDF”入口。
+
+## 歌词和音频审计
+
+已授权歌词 CSV：
+
+```text
+sources/lyrics/authorized_lyrics.csv
+```
+
+抓取歌词脚本已收进 `scripts/fetch_lyrics.py`。如需重新抓取：
+
+```bash
+python3 scripts/fetch_lyrics.py --overwrite
+node scripts/build_song_pages.js --skip-assets
+node scripts/audit_song_page_layout.js
+node scripts/build_song_page_pdfs.js
+```
+
+抽样音频转写比对：
+
+```bash
+node scripts/audit_audio_lyrics.js --sample-rate 20 --duration-ms 0
+```
+
+审计结果输出到 `quality/audio_lyric_audit/`。本地 Whisper 模型放在 `models/`，转写文本放在 `quality/audio_lyric_audit/transcripts/`，这两类本地大文件/派生文本不会提交到 Git。
+
 启动效果：
 
 ![Super Simple Songs Resource Index](docs/images/service-preview.jpg)
@@ -52,6 +86,10 @@ HTML 页面可以分页查看资源、封面、点读贴编号和本地音频状
 node scripts/prepare_point_reading.js
 node scripts/sync_local_audio_status.js
 node scripts/build_resource_index.js --index-only
+node scripts/build_song_pages.js --skip-assets
+node scripts/audit_song_page_layout.js
+node scripts/build_song_page_pdfs.js
+node scripts/build_song_pages.js --skip-assets
 ```
 
 生成结果包括：
@@ -61,6 +99,8 @@ node scripts/build_resource_index.js --index-only
 - `point_reading/covers/print_jpg/REC1201...REC1718.jpg`
 - `point_reading/print/*.pdf`
 - `point_reading/mapping/*`
+- `song_pages/pages/*.html`
+- `song_pages/pdfs/*.pdf`
 - 更新后的 `catalog/resources_full.json` 和 `index.html`
 
 ## 版权说明

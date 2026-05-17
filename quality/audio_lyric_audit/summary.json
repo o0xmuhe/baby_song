@@ -1,0 +1,14 @@
+{
+  "selected": 26,
+  "audited": 26,
+  "skipped_missing_lyrics": 0,
+  "skipped_missing_audio": 0,
+  "failed": 0,
+  "average_transcript_match_rate": 0.696,
+  "average_reference_coverage": 0.4021,
+  "sample_rate": 20,
+  "duration_ms": 0,
+  "model": "models/whisper/ggml-tiny.en.bin",
+  "csv": "quality/audio_lyric_audit/audio_lyric_audit.csv",
+  "json": "quality/audio_lyric_audit/audio_lyric_audit.json"
+}
