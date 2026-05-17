@@ -40,6 +40,10 @@ http://127.0.0.1:8787/index.html
 
 HTML 页面可以分页查看资源、封面、点读贴编号和本地音频状态。只有本机存在音频文件时，页面里的播放器才能直接播放。
 
+启动效果：
+
+![Super Simple Songs Resource Index](docs/images/service-preview.jpg)
+
 ## 重新生成点读包
 
 在本地音频已经存在的前提下运行：
@@ -62,4 +66,3 @@ node scripts/build_resource_index.js --index-only
 ## 版权说明
 
 Super Simple Songs 的音频、视频、官方封面和相关素材归其权利方所有。本项目用于个人整理和点读材料制作；音频文件不进入 Git。仓库中保留的封面和索引用于本地打印/管理，公开分发前请自行确认授权边界。
-
