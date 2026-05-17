@@ -83,7 +83,13 @@ node scripts/audit_audio_lyrics.js --sample-rate 20 --duration-ms 0
 
 启动效果：
 
+资源索引：
+
 ![Super Simple Songs Resource Index](docs/images/service-preview.jpg)
+
+整页预览弹层：
+
+![Song Page Overlay Preview](docs/images/song-page-overlay-preview.jpg)
 
 ## 重新生成点读包
 
