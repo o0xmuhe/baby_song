@@ -12,6 +12,8 @@
   - `point_reading/print/sss_covers_5cm_a4.pdf`
 - HTML 索引：`index.html`
 - 整页资料索引：`song_pages/index.html`
+- 整页资料 HTML：`song_pages/pages/*.html`
+- 逐首整页 PDF：`song_pages/pdfs/*.pdf`（本地生成，Git 忽略）
 - 打印封面：`point_reading/covers/print_jpg/`
 - 原始封面：`point_reading/covers/original/`
 
@@ -39,7 +41,7 @@ node scripts/serve_static.js 8787
 http://127.0.0.1:8787/index.html
 ```
 
-HTML 页面可以分页查看资源、封面、点读贴编号和本地音频状态。点击卡片里的“整页预览”或“整页 PDF”时，会在同一个页面右侧 iframe 动态加载预览，不会再新开 tab。只有本机存在音频文件时，页面里的播放器才能直接播放。
+HTML 页面可以分页查看资源、封面、点读贴编号和本地音频状态。点击卡片里的“整页预览”或“整页 PDF”时，会滑出一个带 iframe 的预览层，完整展示页面；手动关闭后回到歌曲列表，不会新开 tab。只有本机存在音频文件时，页面里的播放器才能直接播放。
 
 整页资料预览：
 
@@ -47,7 +49,9 @@ HTML 页面可以分页查看资源、封面、点读贴编号和本地音频状
 http://127.0.0.1:8787/song_pages/index.html
 ```
 
-这个页面按歌曲预览 A4 横版整页材料，并嵌入本地生成的逐首 PDF。左侧是歌曲列表，右侧是同页 iframe 预览区域；主资源索引里的每张卡片也有同样的“整页预览”和“整页 PDF”入口。
+这个页面按歌曲预览 A4 横版整页材料，并嵌入本地生成的逐首 PDF。歌曲列表全宽展示；点击歌曲后滑出同页 iframe 预览层，关闭后回到列表。主资源索引里的每张卡片也有同样的“整页预览”和“整页 PDF”入口。
+
+整页材料采用 A4 横版：左侧是两栏大字歌词，阅读顺序为左栏从上到下、再读右栏；中间用彩色藤蔓分割线提示两栏关系。右侧组合封面和视频截图。生成器会按歌词长度自动调整字号、行距和留白，避免长歌词溢出页面。
 
 ## 歌词和音频审计
 
@@ -63,8 +67,11 @@ sources/lyrics/authorized_lyrics.csv
 python3 scripts/fetch_lyrics.py --overwrite
 node scripts/build_song_pages.js --skip-assets
 node scripts/audit_song_page_layout.js
-node scripts/build_song_page_pdfs.js
+node scripts/build_song_page_pdfs.js --force
+node scripts/build_song_pages.js --index-only
 ```
+
+最近一次全量校验：518 个整页 HTML 全部通过布局审计，518 个逐首 PDF 全部刷新成功。
 
 抽样音频转写比对：
 
@@ -88,8 +95,9 @@ node scripts/sync_local_audio_status.js
 node scripts/build_resource_index.js --index-only
 node scripts/build_song_pages.js --skip-assets
 node scripts/audit_song_page_layout.js
-node scripts/build_song_page_pdfs.js
-node scripts/build_song_pages.js --skip-assets
+node scripts/build_song_page_pdfs.js --force
+node scripts/build_song_pages.js --index-only
+node scripts/build_resource_index.js --index-only
 ```
 
 生成结果包括：
@@ -101,6 +109,8 @@ node scripts/build_song_pages.js --skip-assets
 - `point_reading/mapping/*`
 - `song_pages/pages/*.html`
 - `song_pages/pdfs/*.pdf`
+- `song_pages/reports/layout_audit.*`
+- `song_pages/reports/pdf_manifest.json`
 - 更新后的 `catalog/resources_full.json` 和 `index.html`
 
 ## 版权说明

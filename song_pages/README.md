@@ -2,9 +2,17 @@
 
 This directory contains one printable A4 landscape page per SSS song.
 
+Current template:
+
+- Left side: large two-column lyrics for child-friendly reading.
+- Center lyric divider: a colorful vine-style rule that makes the two-column reading path clear.
+- Right side: a collage built from the cover and local video stills.
+- Page corner: the matching point-reading code, such as `REC1201`.
+- Typography: font size, row spacing, padding, and line height adapt to lyric length so long songs stay inside the A4 sheet.
+
 Generated files:
 
-- `index.html`: browse all printable pages with a left-side song list and right-side iframe preview.
+- `index.html`: browse all printable pages with a full-width song list and slide-out iframe preview.
 - `pages/`: one HTML page per song.
 - `pdfs/`: one generated PDF per song. This directory is local/generated and ignored by Git.
 - `assets/`: local cover and video still assets for each song.
@@ -54,10 +62,10 @@ The layout audit renders every song page at A4 landscape print size and fails if
 Generate or refresh per-song PDFs after the audit passes:
 
 ```bash
-node scripts/build_song_page_pdfs.js
-node scripts/build_song_pages.js --skip-assets
+node scripts/build_song_page_pdfs.js --force
+node scripts/build_song_pages.js --index-only
 ```
 
 The PDF builder uses local Chrome through DevTools. It skips PDFs that are already newer than their matching HTML page; use `--only EN001` for a single song or `--force` to rebuild.
 
-The page template prints the point-reading code in the page corner and in the visual card, for example `REC1201`.
+Current full-run expectation: `node scripts/audit_song_page_layout.js` should report 518 pages passing with 0 failures, and `song_pages/reports/pdf_manifest.json` should report 518 PDFs built with 0 failures.

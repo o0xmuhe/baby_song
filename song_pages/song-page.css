@@ -625,6 +625,204 @@ h1 {
   top: 98mm;
 }
 
+.sample-kid-lyrics {
+  background:
+    radial-gradient(circle at 13% 16%, rgba(246, 197, 74, 0.22), transparent 25%),
+    radial-gradient(circle at 33% 86%, rgba(121, 205, 211, 0.2), transparent 28%),
+    linear-gradient(90deg, rgba(255, 253, 245, 0.97) 0 57%, rgba(255, 248, 232, 0.94) 57% 100%),
+    var(--paper);
+}
+
+.sample-kid-lyrics .page {
+  grid-template-columns: 56% 44%;
+  padding: 12mm 13mm 11mm;
+}
+
+.sample-kid-lyrics .sheet::before,
+.sample-kid-lyrics::before {
+  border-color: rgba(121, 205, 211, 0.42);
+}
+
+.sample-kid-lyrics .lyrics {
+  padding: 3mm 8mm 3mm 0;
+}
+
+.sample-kid-lyrics .eyebrow {
+  margin-bottom: 2.6mm;
+  color: #2f6f73;
+  font-size: 9.4pt;
+}
+
+.sample-kid-lyrics h1 {
+  max-width: 126mm;
+  font-size: var(--title-size, 31pt) !important;
+  line-height: 0.94;
+  color: #25353b;
+}
+
+.sample-kid-lyrics .meta {
+  display: none;
+}
+
+.sample-kid-lyrics .pill {
+  padding: 1.3mm 2.8mm;
+  border-color: rgba(239, 115, 91, 0.28);
+  background: rgba(255, 255, 255, 0.72);
+  color: #9d3d2d;
+  font-size: 7.8pt;
+}
+
+.sample-kid-lyrics .lyrics-flow {
+  position: relative;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 7.4mm;
+  align-items: stretch;
+}
+
+.sample-kid-lyrics .lyrics-flow::before {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  top: 2mm;
+  bottom: 7mm;
+  left: 50%;
+  width: 4.4mm;
+  transform: translateX(-50%);
+  border-radius: 999px;
+  background:
+    radial-gradient(circle at 50% 8%, #f6c54a 0 0.95mm, transparent 1.05mm),
+    radial-gradient(circle at 50% 24%, #79cdd3 0 0.86mm, transparent 0.98mm),
+    radial-gradient(circle at 50% 40%, #ef735b 0 0.82mm, transparent 0.95mm),
+    radial-gradient(circle at 50% 56%, #f6c54a 0 0.95mm, transparent 1.08mm),
+    radial-gradient(circle at 50% 72%, #79cdd3 0 0.86mm, transparent 0.98mm),
+    linear-gradient(180deg, transparent 0 2mm, rgba(47, 111, 115, 0.36) 2mm calc(100% - 2mm), transparent calc(100% - 2mm)),
+    linear-gradient(90deg, transparent 0 1.8mm, rgba(255, 255, 255, 0.72) 1.8mm 2.6mm, transparent 2.6mm);
+  box-shadow:
+    0 0 0 0.45mm rgba(255, 253, 245, 0.92),
+    0 2mm 7mm rgba(47, 111, 115, 0.14);
+  pointer-events: none;
+}
+
+.sample-kid-lyrics .lyrics-flow::after {
+  content: "";
+  position: absolute;
+  z-index: 3;
+  left: calc(50% - 1mm);
+  bottom: 1mm;
+  width: 4.4mm;
+  height: 3.8mm;
+  border-right: 0.75mm solid rgba(47, 111, 115, 0.52);
+  border-bottom: 0.75mm solid rgba(47, 111, 115, 0.52);
+  border-radius: 0 0 4mm 0;
+  transform: rotate(-12deg);
+  pointer-events: none;
+}
+
+.sample-kid-lyrics .lyrics-column {
+  position: relative;
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+}
+
+.sample-kid-lyrics .section {
+  display: none;
+}
+
+.sample-kid-lyrics .stave {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: var(--lyrics-pack, space-between);
+  gap: var(--lyrics-row-gap, 0.45mm);
+  margin: 0;
+}
+
+.sample-kid-lyrics .stave li {
+  display: block;
+  min-height: var(--lyrics-line-min, 0mm);
+  padding: var(--lyrics-line-pad-y, 0.75mm) var(--lyrics-line-pad-x, 1.7mm);
+  border: 0;
+  border-radius: var(--lyrics-line-radius, 3.4mm);
+  background: rgba(255, 255, 255, 0.62);
+  color: #26383f;
+  font-size: var(--lyrics-font, 11.7pt);
+  line-height: var(--lyrics-line-height, 1.12);
+  box-shadow: inset 0 -0.55mm 0 rgba(246, 197, 74, 0.28);
+}
+
+.sample-kid-lyrics .stave li:nth-child(4n + 1) {
+  background: rgba(255, 238, 181, 0.64);
+}
+
+.sample-kid-lyrics .stave li:nth-child(4n + 2) {
+  background: rgba(220, 244, 238, 0.72);
+}
+
+.sample-kid-lyrics .stave li:nth-child(4n + 3) {
+  background: rgba(255, 226, 215, 0.66);
+}
+
+.sample-kid-lyrics .line-number {
+  display: none;
+}
+
+.sample-kid-lyrics .lyric-line {
+  display: block;
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+
+.sample-kid-lyrics .notes {
+  display: none;
+}
+
+.sample-kid-lyrics .dot {
+  width: 7.2mm;
+  height: 7.2mm;
+  background: var(--coral);
+  box-shadow:
+    0 0 0 1.8mm rgba(239, 115, 91, 0.18),
+    5mm -2mm 0 -2.6mm var(--sun);
+}
+
+.sample-kid-lyrics .art {
+  padding-left: 8mm;
+}
+
+.sample-kid-lyrics .art::before {
+  left: 2.2mm;
+}
+
+.sample-kid-lyrics .hero {
+  right: 1mm;
+  width: 86mm;
+  height: 86mm;
+  border-radius: 14mm;
+}
+
+.sample-kid-lyrics .wide {
+  width: 104mm;
+  height: 59mm;
+  bottom: 10mm;
+}
+
+.sample-kid-lyrics .small-a {
+  width: 46mm;
+  height: 35mm;
+}
+
+.sample-kid-lyrics .small-b {
+  width: 45mm;
+  height: 35mm;
+}
+
+.sample-kid-lyrics .tap-card {
+  left: 8mm;
+  top: 57mm;
+  border-radius: 7mm;
+}
+
 @media print {
   body {
     display: block;

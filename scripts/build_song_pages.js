@@ -12,6 +12,7 @@ const pagesRoot = path.join(songPagesRoot, "pages");
 const reportsRoot = path.join(songPagesRoot, "reports");
 
 const downloadAssets = !process.argv.includes("--skip-assets");
+const indexOnly = process.argv.includes("--index-only");
 const onlyArgIndex = process.argv.indexOf("--only");
 const onlyId = onlyArgIndex >= 0 ? process.argv[onlyArgIndex + 1] : "";
 
@@ -243,70 +244,90 @@ function lyricLayout(title, blocks) {
   const titleLength = String(title || "").length;
   const candidates = [
     {
-      className: "layout-standard",
-      columns: 1,
-      charsPerLine: 44,
-      maxColumnWeight: 21,
-      maxRawLinesPerColumn: 20,
-      fontPt: 11.2,
-      lineMm: 5.6,
-      sectionPt: 8.5,
-      titleCapPt: 34,
-    },
-    {
-      className: "layout-compact",
-      columns: 1,
-      charsPerLine: 54,
-      maxColumnWeight: 31,
-      maxRawLinesPerColumn: 23,
-      fontPt: 9.2,
-      lineMm: 4.35,
-      sectionPt: 7.6,
-      titleCapPt: 29,
-    },
-    {
       className: "layout-dense",
       columns: 2,
-      charsPerLine: 55,
-      maxColumnWeight: 42,
+      charsPerLine: 25,
+      maxColumnWeight: 24,
       maxRawLinesPerColumn: 24,
-      fontPt: 7.4,
-      lineMm: 3.25,
-      sectionPt: 6.6,
-      titleCapPt: 24,
+      maxTitleLength: 26,
+      fontPt: 11.7,
+      lineMm: 0,
+      sectionPt: 8.5,
+      titleCapPt: 31,
+      rowGapMm: 0.45,
+      padYMm: 0.75,
+      padXMm: 1.7,
+      lineRadiusMm: 3.4,
+      lineHeight: 1.12,
+      pack: "space-between",
     },
     {
       className: "layout-tight",
       columns: 2,
-      charsPerLine: 64,
-      maxColumnWeight: 51,
-      maxRawLinesPerColumn: 38,
-      fontPt: 6.4,
-      lineMm: 2.75,
-      sectionPt: 5.8,
-      titleCapPt: 21,
+      charsPerLine: 36,
+      maxColumnWeight: 32,
+      maxRawLinesPerColumn: 29,
+      fontPt: 9.6,
+      lineMm: 0,
+      sectionPt: 7.6,
+      titleCapPt: 28,
+      rowGapMm: 0.35,
+      padYMm: 0.55,
+      padXMm: 1.4,
+      lineRadiusMm: 3.1,
+      lineHeight: 1.08,
+      pack: "space-between",
     },
     {
-      className: "layout-ultra layout-three",
-      columns: 3,
-      charsPerLine: 48,
-      maxColumnWeight: 43,
-      maxRawLinesPerColumn: 38,
-      fontPt: 5.8,
-      lineMm: 2.22,
-      sectionPt: 5.1,
-      titleCapPt: 18,
+      className: "layout-ultra",
+      columns: 2,
+      charsPerLine: 44,
+      maxColumnWeight: 45,
+      maxRawLinesPerColumn: 40,
+      fontPt: 7.8,
+      lineMm: 0,
+      sectionPt: 6.6,
+      titleCapPt: 24,
+      rowGapMm: 0.25,
+      padYMm: 0.38,
+      padXMm: 1.1,
+      lineRadiusMm: 2.7,
+      lineHeight: 1.04,
+      pack: "flex-start",
+    },
+    {
+      className: "layout-ultra",
+      columns: 2,
+      charsPerLine: 56,
+      maxColumnWeight: 80,
+      maxRawLinesPerColumn: 58,
+      fontPt: 6.3,
+      lineMm: 0,
+      sectionPt: 5.8,
+      titleCapPt: 21,
+      rowGapMm: 0.18,
+      padYMm: 0.24,
+      padXMm: 0.9,
+      lineRadiusMm: 2.2,
+      lineHeight: 1.01,
+      pack: "flex-start",
     },
     {
       className: "layout-ultra",
       columns: 2,
       charsPerLine: 72,
-      maxColumnWeight: 63,
-      maxRawLinesPerColumn: 58,
-      fontPt: 5.7,
-      lineMm: 2.32,
+      maxColumnWeight: 125,
+      maxRawLinesPerColumn: 90,
+      fontPt: 5.2,
+      lineMm: 0,
       sectionPt: 5.1,
       titleCapPt: 18,
+      rowGapMm: 0.08,
+      padYMm: 0.12,
+      padXMm: 0.65,
+      lineRadiusMm: 1.8,
+      lineHeight: 0.98,
+      pack: "flex-start",
     },
   ];
 
@@ -316,12 +337,14 @@ function lyricLayout(title, blocks) {
       return (
         weight / candidate.columns <= candidate.maxColumnWeight &&
         count / candidate.columns <= candidate.maxRawLinesPerColumn &&
+        (!candidate.maxTitleLength || titleLength <= candidate.maxTitleLength) &&
         longest <= candidate.charsPerLine * 1.75
       );
     }) || candidates[candidates.length - 1];
 
   const titlePt = Math.min(parseFloat(titleSize(title)), chosen.titleCapPt);
-  const titleSizePt = Math.max(chosen.className === "layout-ultra" ? 15 : 17, titleLength > 64 ? titlePt - 2 : titlePt);
+  const compactTitle = chosen.className.includes("layout-ultra");
+  const titleSizePt = Math.max(compactTitle ? 15 : 17, titleLength > 64 ? titlePt - 2 : titlePt);
   const weight = estimateLyricWeight(blocks, chosen.charsPerLine);
 
   return {
@@ -336,6 +359,12 @@ function lyricLayout(title, blocks) {
       `--lyrics-font: ${chosen.fontPt}pt`,
       `--lyrics-line-min: ${chosen.lineMm}mm`,
       `--section-font: ${chosen.sectionPt}pt`,
+      `--lyrics-row-gap: ${chosen.rowGapMm}mm`,
+      `--lyrics-line-pad-y: ${chosen.padYMm}mm`,
+      `--lyrics-line-pad-x: ${chosen.padXMm}mm`,
+      `--lyrics-line-radius: ${chosen.lineRadiusMm}mm`,
+      `--lyrics-line-height: ${chosen.lineHeight}`,
+      `--lyrics-pack: ${chosen.pack}`,
     ].join("; "),
   };
 }
@@ -358,12 +387,7 @@ function notes(row) {
 function columnizeLyrics(blocks, layout) {
   const units = [];
   let lineNumber = 1;
-  for (const [index, block] of blocks.entries()) {
-    units.push({
-      type: "section",
-      label: index === 0 ? "Lyrics" : `Part ${index + 1}`,
-      weight: 1.35,
-    });
+  for (const block of blocks) {
     for (const line of block) {
       units.push({
         type: "line",
@@ -455,7 +479,7 @@ function renderPage(row, lyricsText) {
     <link rel="stylesheet" href="../song-page.css" />
   </head>
   <body>
-    <main class="sheet ${layout.className}" aria-label="${title} printable song page" data-lines="${layout.lineCount}" data-weight="${Math.round(layout.weight)}">
+    <main class="sheet ${layout.className} sample-kid-lyrics" aria-label="${title} printable song page" data-lines="${layout.lineCount}" data-weight="${Math.round(layout.weight)}">
       <section class="page">
         <div class="corner-code">
           <strong>${escapeHtml(row.point_code)}</strong>
@@ -533,7 +557,6 @@ function renderIndex(rows, lyrics) {
     };
   });
   const pdfReady = items.filter((item) => item.pdf_exists).length;
-  const firstPreview = items.find((item) => item.pdf_exists) || items[0];
   const data = JSON.stringify(items);
   return `<!doctype html>
 <html lang="en">
@@ -550,7 +573,7 @@ function renderIndex(rows, lyrics) {
       p { margin: 0; color: var(--muted); font-weight: 650; }
       .summary { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
       .pill { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 999px; background: #fff; color: var(--ink); font-size: 13px; font-weight: 760; }
-      main { display: grid; grid-template-columns: minmax(340px, 1fr) minmax(420px, 46vw); gap: 20px; padding: 22px 28px 32px; }
+      main { padding: 22px 28px 32px; }
       .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 14px; align-content: start; }
       .card { position: relative; display: grid; gap: 9px; min-height: 334px; padding: 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--cream); color: inherit; box-shadow: 0 10px 24px rgba(36,50,57,.08); }
       .card.active { outline: 3px solid rgba(47,111,115,.24); border-color: rgba(47,111,115,.46); }
@@ -563,16 +586,22 @@ function renderIndex(rows, lyrics) {
       a.button.primary, button.button.primary { border-color: var(--leaf); background: var(--leaf); color: #fff; }
       button.button.active { border-color: rgba(47,111,115,.5); background: rgba(47,111,115,.12); color: var(--leaf); }
       .button:disabled { opacity: .48; cursor: default; }
-      .preview { position: sticky; top: 18px; height: calc(100vh - 36px); min-height: 620px; display: grid; grid-template-rows: auto 1fr; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: #fffdf7; box-shadow: 0 18px 46px rgba(36,50,57,.12); }
+      .preview-overlay { position: fixed; inset: 0; z-index: 20; display: grid; pointer-events: none; visibility: hidden; }
+      .preview-overlay.open { pointer-events: auto; visibility: visible; }
+      .preview-scrim { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; border-radius: 0; background: rgba(26,37,40,.46); opacity: 0; transition: opacity .24s ease; cursor: pointer; }
+      .preview-overlay.open .preview-scrim { opacity: 1; }
+      .preview-drawer { position: relative; justify-self: end; width: min(1180px, 94vw); height: calc(100vh - 28px); margin: 14px; display: grid; grid-template-rows: auto 1fr; border: 1px solid rgba(255,255,255,.76); border-radius: 12px; overflow: hidden; background: #fffdf7; box-shadow: 0 26px 78px rgba(26,37,40,.34); transform: translateX(calc(100% + 24px)); transition: transform .28s cubic-bezier(.2,.8,.2,1); }
+      .preview-overlay.open .preview-drawer { transform: translateX(0); }
       .preview-head { display: grid; gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--line); background: #fff; }
       .preview-title { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
       .preview-title strong { font-size: 18px; line-height: 1.2; }
       .preview-title span { padding: 5px 8px; border-radius: 999px; background: rgba(239,115,91,.12); color: #9d3d2d; font-size: 12px; font-weight: 850; white-space: nowrap; }
-      .preview-links { display: flex; flex-wrap: wrap; gap: 8px; }
-      iframe { width: 100%; height: 100%; border: 0; background: #f4efe0; }
-      .empty-preview { display: grid; place-items: center; padding: 28px; color: var(--muted); text-align: center; font-weight: 760; }
-      @media (max-width: 980px) { main { grid-template-columns: 1fr; } .preview { position: static; height: 78vh; min-height: 520px; } }
+      .preview-links { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+      .close-preview { margin-left: auto; border-color: var(--ink); background: var(--ink); color: #fffaf0; }
+      .preview-frame { width: 100%; height: 100%; border: 0; background: #f4efe0; }
+      @media (max-width: 980px) { .preview-drawer { width: calc(100vw - 16px); height: calc(100vh - 16px); margin: 8px; } }
       @media (max-width: 560px) { header, main { padding-left: 14px; padding-right: 14px; } h1 { font-size: 32px; } .grid { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); } .card { min-height: 304px; } }
+      @media print { .preview-overlay { display: none; } }
     </style>
   </head>
   <body>
@@ -588,20 +617,24 @@ function renderIndex(rows, lyrics) {
     </header>
     <main>
       <section class="grid" id="grid" aria-label="Printable song pages"></section>
-      <aside class="preview" aria-label="Printable page preview">
+    </main>
+    <div class="preview-overlay" id="previewOverlay" aria-hidden="true">
+      <button class="preview-scrim" type="button" id="previewScrim" aria-label="Close preview"></button>
+      <aside class="preview-drawer" role="dialog" aria-modal="true" aria-labelledby="previewTitle" aria-label="Printable page preview">
         <div class="preview-head">
           <div class="preview-title">
-            <strong id="previewTitle">${firstPreview ? escapeHtml(firstPreview.title) : "No pages"}</strong>
-            <span id="previewCode">${firstPreview ? escapeHtml(firstPreview.point_code) : ""}</span>
+            <strong id="previewTitle">Choose a song to preview</strong>
+            <span id="previewCode"></span>
           </div>
           <div class="preview-links">
-            <button class="button active" id="openHtml" type="button">HTML page</button>
-            <button class="button primary" id="openPdf" type="button">PDF file</button>
+            <button class="button active" id="openHtml" type="button" disabled>HTML page</button>
+            <button class="button primary" id="openPdf" type="button" disabled>PDF file</button>
+            <button class="button close-preview" id="closePreview" type="button">关闭</button>
           </div>
         </div>
-        <iframe id="previewFrame" title="Printable page preview" src="${firstPreview ? escapeHtml(firstPreview.page) : "about:blank"}"></iframe>
+        <iframe class="preview-frame" id="previewFrame" title="Printable page preview" src="about:blank"></iframe>
       </aside>
-    </main>
+    </div>
     <script>
       const items = ${data};
       const grid = document.getElementById("grid");
@@ -610,6 +643,9 @@ function renderIndex(rows, lyrics) {
       const previewCode = document.getElementById("previewCode");
       const openHtml = document.getElementById("openHtml");
       const openPdf = document.getElementById("openPdf");
+      const previewOverlay = document.getElementById("previewOverlay");
+      const closePreview = document.getElementById("closePreview");
+      const previewScrim = document.getElementById("previewScrim");
       let currentPreview = { id: "", mode: "page" };
 
       function escapeHtml(value) {
@@ -619,15 +655,32 @@ function renderIndex(rows, lyrics) {
       function selectItem(id, mode = "page") {
         const item = items.find(row => row.id === id);
         if (!item) return;
-        const nextMode = mode === "pdf" && item.pdf ? "pdf" : "page";
+        const nextMode = mode === "pdf" && item.pdf_exists ? "pdf" : "page";
         currentPreview = { id: item.id, mode: nextMode };
         previewTitle.textContent = item.title;
         previewCode.textContent = item.point_code;
         frame.src = nextMode === "pdf" ? item.pdf : item.page;
+        openHtml.disabled = false;
+        openPdf.disabled = !item.pdf_exists;
         openHtml.classList.toggle("active", nextMode === "page");
         openPdf.classList.toggle("active", nextMode === "pdf");
-        openPdf.disabled = !item.pdf;
+        previewOverlay.classList.add("open");
+        previewOverlay.setAttribute("aria-hidden", "false");
         document.querySelectorAll(".card").forEach(card => card.classList.toggle("active", card.dataset.id === id));
+      }
+
+      function closePreviewOverlay() {
+        currentPreview = { id: "", mode: "page" };
+        previewTitle.textContent = "Choose a song to preview";
+        previewCode.textContent = "";
+        previewOverlay.classList.remove("open");
+        previewOverlay.setAttribute("aria-hidden", "true");
+        frame.src = "about:blank";
+        openHtml.disabled = true;
+        openPdf.disabled = true;
+        openHtml.classList.add("active");
+        openPdf.classList.remove("active");
+        document.querySelectorAll(".card").forEach(card => card.classList.remove("active"));
       }
 
       grid.innerHTML = items.map(item => {
@@ -650,10 +703,17 @@ function renderIndex(rows, lyrics) {
         selectItem(button.dataset.preview, button.dataset.mode);
       });
 
-      openHtml.addEventListener("click", () => selectItem(currentPreview.id, "page"));
-      openPdf.addEventListener("click", () => selectItem(currentPreview.id, "pdf"));
-
-      if (items.length) selectItem(items.find(item => item.pdf_exists)?.id || items[0].id);
+      openHtml.addEventListener("click", () => {
+        if (currentPreview.id) selectItem(currentPreview.id, "page");
+      });
+      openPdf.addEventListener("click", () => {
+        if (currentPreview.id) selectItem(currentPreview.id, "pdf");
+      });
+      closePreview.addEventListener("click", closePreviewOverlay);
+      previewScrim.addEventListener("click", closePreviewOverlay);
+      document.addEventListener("keydown", event => {
+        if (event.key === "Escape" && previewOverlay.classList.contains("open")) closePreviewOverlay();
+      });
     </script>
   </body>
 </html>
@@ -673,6 +733,23 @@ async function main() {
     .filter((row) => !onlyId || row.id === onlyId)
     .sort((a, b) => a.id.localeCompare(b.id));
   const lyrics = loadLyrics();
+
+  if (indexOnly) {
+    writeIfChanged(path.join(songPagesRoot, "index.html"), renderIndex(rows, lyrics));
+    console.log(
+      JSON.stringify(
+        {
+          pages: rows.length,
+          lyrics_ready: rows.filter((row) => lyrics.has(row.id)).length,
+          index: "song_pages/index.html",
+          index_only: true,
+        },
+        null,
+        2,
+      ),
+    );
+    return;
+  }
 
   const assetFailures = downloadAssets ? await prepareAssets(rows) : [];
   if (assetFailures.length) {

@@ -456,14 +456,20 @@ function makeIndex(resources) {
   input, select { height:38px; border:1px solid var(--line); border-radius:8px; padding:0 10px; font:inherit; background:white; color:var(--ink); }
   button { height:34px; border:1px solid var(--line); border-radius:8px; padding:0 10px; font:inherit; background:white; color:var(--ink); cursor:pointer; }
   button:disabled { opacity:.45; cursor:default; }
-  main { display:grid; grid-template-columns:minmax(360px, 1fr) minmax(420px, 44vw); gap:16px; align-items:start; padding:20px; }
+  main { padding:20px; }
   .listPane { min-width:0; }
-  .previewPane { position:sticky; top:150px; display:grid; grid-template-rows:auto 1fr; height:calc(100vh - 170px); min-height:620px; border:1px solid var(--line); border-radius:8px; overflow:hidden; background:white; box-shadow:0 16px 36px rgba(38,50,56,.12); }
+  .previewOverlay { position:fixed; inset:0; z-index:10; display:grid; pointer-events:none; visibility:hidden; }
+  .previewOverlay.open { pointer-events:auto; visibility:visible; }
+  .previewScrim { position:absolute; inset:0; width:100%; height:100%; border:0; border-radius:0; background:rgba(16,27,31,.42); opacity:0; transition:opacity .22s ease; cursor:pointer; }
+  .previewOverlay.open .previewScrim { opacity:1; }
+  .previewDrawer { position:relative; justify-self:end; width:min(1180px, 94vw); height:calc(100vh - 28px); margin:14px; display:grid; grid-template-rows:auto 1fr; border:1px solid rgba(255,255,255,.72); border-radius:12px; overflow:hidden; background:white; box-shadow:0 22px 80px rgba(16,27,31,.34); transform:translateX(calc(100% + 24px)); transition:transform .26s cubic-bezier(.2,.8,.2,1); }
+  .previewOverlay.open .previewDrawer { transform:translateX(0); }
   .previewHead { display:grid; gap:10px; padding:12px 14px; border-bottom:1px solid var(--line); background:rgba(255,255,255,.96); }
   .previewTitle { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; }
   .previewTitle strong { font-size:16px; line-height:1.25; }
   .previewTitle span { flex:0 0 auto; color:var(--muted); font-size:12px; font-weight:700; }
-  .previewTabs { display:flex; flex-wrap:wrap; gap:8px; }
+  .previewTabs { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  .closePreview { margin-left:auto; border-color:#263238; background:#263238; color:#fffdf7; }
   .previewFrame { width:100%; height:100%; border:0; background:#f4efe0; }
   .pager { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:12px; flex-wrap:wrap; }
   .pager.bottom { margin:18px 0 0; }
@@ -484,11 +490,11 @@ function makeIndex(resources) {
   button.button.active { background:rgba(47,111,115,.12); border-color:rgba(47,111,115,.45); color:var(--accent); font-weight:760; }
   .status { color:var(--muted); }
   .empty { padding:40px; text-align:center; color:var(--muted); }
-  @media (max-width: 1040px) { main { grid-template-columns:1fr; } .previewPane { position:static; height:78vh; min-height:520px; } }
+  @media (max-width: 1040px) { .previewDrawer { width:calc(100vw - 16px); height:calc(100vh - 16px); margin:8px; } }
   @media (max-width: 720px) { .controls { grid-template-columns: 1fr; } main { padding:12px; } .pager { align-items:flex-start; } }
   @media print {
     header { position: static; }
-    .controls, .actions, audio, .pager, .previewPane { display:none; }
+    .controls, .actions, audio, .pager, .previewOverlay { display:none; }
     main { display:block; padding:0; }
     .grid { grid-template-columns: repeat(3, 1fr); }
     article { break-inside: avoid; }
@@ -520,19 +526,23 @@ function makeIndex(resources) {
     <section class="grid" id="grid"></section>
     <div class="pager bottom" data-pager></div>
   </section>
-  <aside class="previewPane" aria-label="整页资料预览">
+  <div class="previewOverlay" id="previewOverlay" aria-hidden="true">
+    <button class="previewScrim" type="button" id="previewScrim" aria-label="关闭预览"></button>
+    <aside class="previewDrawer" role="dialog" aria-modal="true" aria-labelledby="previewTitle" aria-label="整页资料预览">
     <div class="previewHead">
       <div class="previewTitle">
         <strong id="previewTitle">选择一首歌曲预览</strong>
         <span id="previewMeta"></span>
       </div>
       <div class="previewTabs">
-        <button class="button active" type="button" id="previewHtml">整页预览</button>
-        <button class="button" type="button" id="previewPdf">PDF 预览</button>
+        <button class="button active" type="button" id="previewHtml" disabled>整页预览</button>
+        <button class="button" type="button" id="previewPdf" disabled>PDF 预览</button>
+        <button class="button closePreview" type="button" id="previewClose">关闭</button>
       </div>
     </div>
     <iframe class="previewFrame" id="previewFrame" title="整页资料预览" src="about:blank"></iframe>
-  </aside>
+    </aside>
+  </div>
 </main>
 <script>
 const resources = ${data};
@@ -547,6 +557,9 @@ const previewTitle = document.getElementById("previewTitle");
 const previewMeta = document.getElementById("previewMeta");
 const previewHtml = document.getElementById("previewHtml");
 const previewPdf = document.getElementById("previewPdf");
+const previewOverlay = document.getElementById("previewOverlay");
+const previewClose = document.getElementById("previewClose");
+const previewScrim = document.getElementById("previewScrim");
 let currentPage = 1;
 let currentPreview = { id: "", mode: "page" };
 
@@ -596,8 +609,25 @@ function clearPreview(message) {
   previewFrame.src = "about:blank";
   previewHtml.disabled = true;
   previewPdf.disabled = true;
+  previewOverlay.classList.remove("open");
+  previewOverlay.setAttribute("aria-hidden", "true");
   previewHtml.classList.add("active");
   previewPdf.classList.remove("active");
+  document.querySelectorAll("article[data-id]").forEach(card => card.classList.remove("active"));
+}
+
+function closePreview() {
+  currentPreview = { id: "", mode: "page" };
+  previewTitle.textContent = "选择一首歌曲预览";
+  previewMeta.textContent = "";
+  previewOverlay.classList.remove("open");
+  previewOverlay.setAttribute("aria-hidden", "true");
+  previewFrame.src = "about:blank";
+  previewHtml.disabled = true;
+  previewPdf.disabled = true;
+  previewHtml.classList.add("active");
+  previewPdf.classList.remove("active");
+  document.querySelectorAll("article[data-id]").forEach(card => card.classList.remove("active"));
 }
 
 function syncPreviewChrome() {
@@ -621,17 +651,9 @@ function setPreview(row, mode = "page") {
   previewFrame.src = nextMode === "pdf" ? links.pdf : links.page;
   previewHtml.disabled = false;
   previewPdf.disabled = !links.pdf;
+  previewOverlay.classList.add("open");
+  previewOverlay.setAttribute("aria-hidden", "false");
   syncPreviewChrome();
-}
-
-function ensurePagePreview(pageRows) {
-  if (!pageRows.length) {
-    clearPreview("没有匹配资源");
-    return;
-  }
-  const selected = pageRows.find(row => row.id === currentPreview.id) || pageRows[0];
-  const mode = selected.id === currentPreview.id ? currentPreview.mode : "page";
-  setPreview(selected, mode);
 }
 
 function renderSummary(rows, pageRows) {
@@ -707,7 +729,7 @@ function render() {
       '</div>' +
       '</article>';
   }).join("");
-  ensurePagePreview(pageRows);
+  syncPreviewChrome();
 }
 
 function resetAndRender() {
@@ -744,6 +766,11 @@ previewHtml.addEventListener("click", () => {
 previewPdf.addEventListener("click", () => {
   const row = resources.find(item => item.id === currentPreview.id);
   setPreview(row, "pdf");
+});
+previewClose.addEventListener("click", closePreview);
+previewScrim.addEventListener("click", closePreview);
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && previewOverlay.classList.contains("open")) closePreview();
 });
 render();
 </script>
