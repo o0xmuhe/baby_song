@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1200" viewBox="0 0 1200 1200">
+  <style>
+    .id { font: 750 34px Avenir Next, Arial, sans-serif; fill: #f8fbff; letter-spacing: 0; }
+    .mark { font: 850 170px Avenir Next, Arial, sans-serif; fill: #593f62; }
+    .title { font: 760 60px Avenir Next, Arial, sans-serif; fill: #593f62; }
+    .meta { font: 500 34px Avenir Next, Arial, sans-serif; fill: #593f62; opacity: .74; }
+    .body { font: 420 32px Avenir Next, Arial, sans-serif; fill: #593f62; opacity: .86; }
+  </style>
+  <rect width="1200" height="1200" rx="72" fill="#f8fbff"/>
+  <rect x="62" y="62" width="1076" height="1076" rx="48" fill="none" stroke="#a8c7e6" stroke-width="30"/>
+  <circle cx="600" cy="315" r="190" fill="#a8c7e6"/>
+  <text x="600" y="370" text-anchor="middle" class="mark">PET</text>
+  <text x="600" y="590" text-anchor="middle" class="title">The Crabs Go Cra</text>
+<text x="600" y="668" text-anchor="middle" class="title">wling</text>
+  <text x="600" y="725" text-anchor="middle" class="meta">Super Simple Songs</text>
+  <text x="600" y="780" text-anchor="middle" class="body">Official SSS resource</text>
+<text x="600" y="828" text-anchor="middle" class="body">for toddler English ex</text>
+<text x="600" y="876" text-anchor="middle" class="body">posure: numbers, anima</text>
+<text x="600" y="924" text-anchor="middle" class="body">ls.</text>
+  <rect x="82" y="82" width="168" height="64" rx="22" fill="#593f62"/>
+  <text x="166" y="126" text-anchor="middle" class="id">EN118</text>
+</svg>

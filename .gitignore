@@ -1,0 +1,19 @@
+# Local audio assets are intentionally not committed.
+audio/
+point_reading/DIYAUDIO/
+*.mp3
+*.m4a
+*.wav
+*.aac
+*.flac
+*.ogg
+
+# Local runtime and generated scratch files.
+.venv/
+.tmp/
+*.log
+
+# OS/editor noise.
+.DS_Store
+Thumbs.db
+
