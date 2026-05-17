@@ -456,13 +456,22 @@ function makeIndex(resources) {
   input, select { height:38px; border:1px solid var(--line); border-radius:8px; padding:0 10px; font:inherit; background:white; color:var(--ink); }
   button { height:34px; border:1px solid var(--line); border-radius:8px; padding:0 10px; font:inherit; background:white; color:var(--ink); cursor:pointer; }
   button:disabled { opacity:.45; cursor:default; }
-  main { padding:20px; }
+  main { display:grid; grid-template-columns:minmax(360px, 1fr) minmax(420px, 44vw); gap:16px; align-items:start; padding:20px; }
+  .listPane { min-width:0; }
+  .previewPane { position:sticky; top:150px; display:grid; grid-template-rows:auto 1fr; height:calc(100vh - 170px); min-height:620px; border:1px solid var(--line); border-radius:8px; overflow:hidden; background:white; box-shadow:0 16px 36px rgba(38,50,56,.12); }
+  .previewHead { display:grid; gap:10px; padding:12px 14px; border-bottom:1px solid var(--line); background:rgba(255,255,255,.96); }
+  .previewTitle { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; }
+  .previewTitle strong { font-size:16px; line-height:1.25; }
+  .previewTitle span { flex:0 0 auto; color:var(--muted); font-size:12px; font-weight:700; }
+  .previewTabs { display:flex; flex-wrap:wrap; gap:8px; }
+  .previewFrame { width:100%; height:100%; border:0; background:#f4efe0; }
   .pager { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:12px; flex-wrap:wrap; }
   .pager.bottom { margin:18px 0 0; }
   .pageInfo { color:var(--muted); font-size:13px; }
   .pageControls { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
-  .grid { display:grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap:14px; }
+  .grid { display:grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap:14px; }
   article { background:white; border:1px solid var(--line); border-radius:8px; overflow:hidden; display:flex; flex-direction:column; min-height:100%; }
+  article.active { outline:3px solid rgba(47,111,115,.22); border-color:rgba(47,111,115,.5); }
   .cover { width:100%; aspect-ratio:1/1; background:#eef3f5; object-fit:cover; border-bottom:1px solid var(--line); }
   .body { padding:12px; display:flex; flex-direction:column; gap:8px; flex:1; }
   h2 { margin:0; font-size:18px; line-height:1.25; }
@@ -470,14 +479,17 @@ function makeIndex(resources) {
   .content { font-size:13px; line-height:1.5; max-height:5.9em; overflow:auto; padding-right:3px; }
   audio { width:100%; height:34px; }
   .actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:auto; }
-  a.button, .status { display:inline-flex; align-items:center; min-height:32px; border-radius:8px; padding:6px 9px; text-decoration:none; font-size:12px; border:1px solid var(--line); background:var(--panel); color:var(--ink); }
-  a.button.primary { background:var(--accent); color:white; border-color:var(--accent); }
+  a.button, button.button, .status { display:inline-flex; align-items:center; min-height:32px; height:auto; border-radius:8px; padding:6px 9px; text-decoration:none; font-size:12px; border:1px solid var(--line); background:var(--panel); color:var(--ink); }
+  a.button.primary, button.button.primary { background:var(--accent); color:white; border-color:var(--accent); }
+  button.button.active { background:rgba(47,111,115,.12); border-color:rgba(47,111,115,.45); color:var(--accent); font-weight:760; }
   .status { color:var(--muted); }
   .empty { padding:40px; text-align:center; color:var(--muted); }
+  @media (max-width: 1040px) { main { grid-template-columns:1fr; } .previewPane { position:static; height:78vh; min-height:520px; } }
   @media (max-width: 720px) { .controls { grid-template-columns: 1fr; } main { padding:12px; } .pager { align-items:flex-start; } }
   @media print {
     header { position: static; }
-    .controls, .actions, audio, .pager { display:none; }
+    .controls, .actions, audio, .pager, .previewPane { display:none; }
+    main { display:block; padding:0; }
     .grid { grid-template-columns: repeat(3, 1fr); }
     article { break-inside: avoid; }
   }
@@ -504,8 +516,23 @@ function makeIndex(resources) {
   <div class="pager" data-pager></div>
 </header>
 <main>
-  <section class="grid" id="grid"></section>
-  <div class="pager bottom" data-pager></div>
+  <section class="listPane" aria-label="资源列表">
+    <section class="grid" id="grid"></section>
+    <div class="pager bottom" data-pager></div>
+  </section>
+  <aside class="previewPane" aria-label="整页资料预览">
+    <div class="previewHead">
+      <div class="previewTitle">
+        <strong id="previewTitle">选择一首歌曲预览</strong>
+        <span id="previewMeta"></span>
+      </div>
+      <div class="previewTabs">
+        <button class="button active" type="button" id="previewHtml">整页预览</button>
+        <button class="button" type="button" id="previewPdf">PDF 预览</button>
+      </div>
+    </div>
+    <iframe class="previewFrame" id="previewFrame" title="整页资料预览" src="about:blank"></iframe>
+  </aside>
 </main>
 <script>
 const resources = ${data};
@@ -515,7 +542,13 @@ const pageSize = document.getElementById("pageSize");
 const grid = document.getElementById("grid");
 const summary = document.getElementById("summary");
 const pagers = Array.from(document.querySelectorAll("[data-pager]"));
+const previewFrame = document.getElementById("previewFrame");
+const previewTitle = document.getElementById("previewTitle");
+const previewMeta = document.getElementById("previewMeta");
+const previewHtml = document.getElementById("previewHtml");
+const previewPdf = document.getElementById("previewPdf");
 let currentPage = 1;
+let currentPreview = { id: "", mode: "page" };
 
 function escapeHtml(value) {
   return String(value ?? "").replace(/[&<>"']/g, ch => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[ch]));
@@ -546,6 +579,59 @@ function getPageSize() {
 
 function getTotalPages(rows) {
   return Math.max(1, Math.ceil(rows.length / getPageSize()));
+}
+
+function songLinks(row) {
+  const songPageBase = row && row.lang === "en" ? row.id + "__" + slugify(row.title) : "";
+  return {
+    page: songPageBase ? "song_pages/pages/" + songPageBase + ".html" : "",
+    pdf: songPageBase ? "song_pages/pdfs/" + songPageBase + ".pdf" : "",
+  };
+}
+
+function clearPreview(message) {
+  currentPreview = { id: "", mode: "page" };
+  previewTitle.textContent = message || "选择一首歌曲预览";
+  previewMeta.textContent = "";
+  previewFrame.src = "about:blank";
+  previewHtml.disabled = true;
+  previewPdf.disabled = true;
+  previewHtml.classList.add("active");
+  previewPdf.classList.remove("active");
+}
+
+function syncPreviewChrome() {
+  previewHtml.classList.toggle("active", currentPreview.mode === "page");
+  previewPdf.classList.toggle("active", currentPreview.mode === "pdf");
+  document.querySelectorAll("article[data-id]").forEach(card => {
+    card.classList.toggle("active", card.dataset.id === currentPreview.id);
+  });
+}
+
+function setPreview(row, mode = "page") {
+  const links = songLinks(row);
+  if (!row || !links.page) {
+    clearPreview("当前资源没有整页预览");
+    return;
+  }
+  const nextMode = mode === "pdf" && links.pdf ? "pdf" : "page";
+  currentPreview = { id: row.id, mode: nextMode };
+  previewTitle.textContent = row.id + " · " + row.title;
+  previewMeta.textContent = (row.point_code || "") + (row.point_sticker_number ? " / 贴纸 " + row.point_sticker_number : "");
+  previewFrame.src = nextMode === "pdf" ? links.pdf : links.page;
+  previewHtml.disabled = false;
+  previewPdf.disabled = !links.pdf;
+  syncPreviewChrome();
+}
+
+function ensurePagePreview(pageRows) {
+  if (!pageRows.length) {
+    clearPreview("没有匹配资源");
+    return;
+  }
+  const selected = pageRows.find(row => row.id === currentPreview.id) || pageRows[0];
+  const mode = selected.id === currentPreview.id ? currentPreview.mode : "page";
+  setPreview(selected, mode);
 }
 
 function renderSummary(rows, pageRows) {
@@ -585,22 +671,21 @@ function render() {
   renderPager(rows);
   if (!rows.length) {
     grid.innerHTML = '<div class="empty">没有匹配资源</div>';
+    clearPreview("没有匹配资源");
     return;
   }
   grid.innerHTML = pageRows.map(row => {
     const fallback = row.local_cover_file || "";
     const image = row.point_print_cover_file || row.point_cover_file || row.image_url || fallback;
     const playableAudio = row.point_audio_file || row.local_audio_file;
-    const songPageBase = row.lang === "en" ? row.id + "__" + slugify(row.title) : "";
-    const songPage = songPageBase ? "song_pages/pages/" + songPageBase + ".html" : "";
-    const songPdf = songPageBase ? "song_pages/pdfs/" + songPageBase + ".pdf" : "";
+    const links = songLinks(row);
     const player = row.local_audio_exists
       ? '<audio controls preload="none" src="' + escapeHtml(playableAudio) + '"></audio>'
       : '<span class="status">未放入本地音频</span>';
     const pointInfo = row.point_code
       ? '<span class="status">点读贴 ' + escapeHtml(row.point_code) + ' / 贴纸 ' + escapeHtml(row.point_sticker_number || '') + '</span>'
       : '';
-    return '<article>' +
+    return '<article data-id="' + escapeHtml(row.id) + '">' +
       '<img class="cover" src="' + escapeHtml(image) + '" onerror="this.onerror=null;this.src=\\'' + escapeHtml(fallback) + '\\';" alt="' + escapeHtml(row.title) + '">' +
       '<div class="body">' +
       '<h2>' + escapeHtml(row.id) + ' · ' + escapeHtml(row.title) + '</h2>' +
@@ -610,8 +695,8 @@ function render() {
       player +
       '<div class="actions">' +
       (row.point_audio_file ? '<a class="button" target="_blank" href="' + escapeHtml(row.point_audio_file) + '">点读音频</a>' : '') +
-      (songPage ? '<a class="button" target="_blank" href="' + escapeHtml(songPage) + '">整页预览</a>' : '') +
-      (songPdf ? '<a class="button" target="_blank" href="' + escapeHtml(songPdf) + '">整页 PDF</a>' : '') +
+      (links.page ? '<button class="button" type="button" data-preview-id="' + escapeHtml(row.id) + '" data-preview-mode="page">整页预览</button>' : '') +
+      (links.pdf ? '<button class="button" type="button" data-preview-id="' + escapeHtml(row.id) + '" data-preview-mode="pdf">整页 PDF</button>' : '') +
       '<a class="button primary" target="_blank" href="' + escapeHtml(row.audio_resource_url) + '">获取/购买音源</a>' +
       (row.youtube_video_url
         ? '<a class="button" target="_blank" href="' + escapeHtml(row.youtube_video_url) + '">YouTube 视频</a>'
@@ -622,6 +707,7 @@ function render() {
       '</div>' +
       '</article>';
   }).join("");
+  ensurePagePreview(pageRows);
 }
 
 function resetAndRender() {
@@ -630,6 +716,13 @@ function resetAndRender() {
 }
 
 document.addEventListener("click", event => {
+  const previewButton = event.target.closest("[data-preview-id]");
+  if (previewButton) {
+    const row = resources.find(item => item.id === previewButton.dataset.previewId);
+    setPreview(row, previewButton.dataset.previewMode);
+    return;
+  }
+
   const button = event.target.closest("[data-action]");
   if (!button || button.disabled) return;
   const totalPages = getTotalPages(getFilteredRows());
@@ -644,6 +737,14 @@ document.addEventListener("click", event => {
 q.addEventListener("input", resetAndRender);
 audio.addEventListener("change", resetAndRender);
 pageSize.addEventListener("change", resetAndRender);
+previewHtml.addEventListener("click", () => {
+  const row = resources.find(item => item.id === currentPreview.id);
+  setPreview(row, "page");
+});
+previewPdf.addEventListener("click", () => {
+  const row = resources.find(item => item.id === currentPreview.id);
+  setPreview(row, "pdf");
+});
 render();
 </script>
 </body>

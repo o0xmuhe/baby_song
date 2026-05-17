@@ -561,6 +561,7 @@ function renderIndex(rows, lyrics) {
       .actions { display: flex; flex-wrap: wrap; gap: 7px; margin-top: auto; }
       a.button, button.button { display: inline-flex; align-items: center; justify-content: center; min-height: 32px; border: 1px solid var(--line); border-radius: 8px; padding: 0 9px; background: #fff; color: var(--ink); text-decoration: none; font: inherit; font-size: 12px; font-weight: 760; cursor: pointer; }
       a.button.primary, button.button.primary { border-color: var(--leaf); background: var(--leaf); color: #fff; }
+      button.button.active { border-color: rgba(47,111,115,.5); background: rgba(47,111,115,.12); color: var(--leaf); }
       .button:disabled { opacity: .48; cursor: default; }
       .preview { position: sticky; top: 18px; height: calc(100vh - 36px); min-height: 620px; display: grid; grid-template-rows: auto 1fr; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: #fffdf7; box-shadow: 0 18px 46px rgba(36,50,57,.12); }
       .preview-head { display: grid; gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--line); background: #fff; }
@@ -594,8 +595,8 @@ function renderIndex(rows, lyrics) {
             <span id="previewCode">${firstPreview ? escapeHtml(firstPreview.point_code) : ""}</span>
           </div>
           <div class="preview-links">
-            <a class="button" id="openHtml" target="_blank" href="${firstPreview ? escapeHtml(firstPreview.page) : "#"}">HTML page</a>
-            <a class="button primary" id="openPdf" target="_blank" href="${firstPreview ? escapeHtml(firstPreview.pdf) : "#"}">PDF file</a>
+            <button class="button active" id="openHtml" type="button">HTML page</button>
+            <button class="button primary" id="openPdf" type="button">PDF file</button>
           </div>
         </div>
         <iframe id="previewFrame" title="Printable page preview" src="${firstPreview ? escapeHtml(firstPreview.page) : "about:blank"}"></iframe>
@@ -609,19 +610,23 @@ function renderIndex(rows, lyrics) {
       const previewCode = document.getElementById("previewCode");
       const openHtml = document.getElementById("openHtml");
       const openPdf = document.getElementById("openPdf");
+      let currentPreview = { id: "", mode: "page" };
 
       function escapeHtml(value) {
         return String(value ?? "").replace(/[&<>"']/g, ch => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[ch]));
       }
 
-      function selectItem(id) {
+      function selectItem(id, mode = "page") {
         const item = items.find(row => row.id === id);
         if (!item) return;
+        const nextMode = mode === "pdf" && item.pdf ? "pdf" : "page";
+        currentPreview = { id: item.id, mode: nextMode };
         previewTitle.textContent = item.title;
         previewCode.textContent = item.point_code;
-        openHtml.href = item.page;
-        openPdf.href = item.pdf;
-        frame.src = item.page;
+        frame.src = nextMode === "pdf" ? item.pdf : item.page;
+        openHtml.classList.toggle("active", nextMode === "page");
+        openPdf.classList.toggle("active", nextMode === "pdf");
+        openPdf.disabled = !item.pdf;
         document.querySelectorAll(".card").forEach(card => card.classList.toggle("active", card.dataset.id === id));
       }
 
@@ -633,9 +638,8 @@ function renderIndex(rows, lyrics) {
           '<strong>' + escapeHtml(item.title) + '</strong>' +
           '<small>' + escapeHtml(status) + ' · ' + escapeHtml(item.id) + '</small>' +
           '<div class="actions">' +
-          '<button class="button primary" type="button" data-preview="' + escapeHtml(item.id) + '">预览整页</button>' +
-          '<a class="button" target="_blank" href="' + escapeHtml(item.page) + '">HTML</a>' +
-          '<a class="button" target="_blank" href="' + escapeHtml(item.pdf) + '">PDF</a>' +
+          '<button class="button primary" type="button" data-preview="' + escapeHtml(item.id) + '" data-mode="page">预览整页</button>' +
+          '<button class="button" type="button" data-preview="' + escapeHtml(item.id) + '" data-mode="pdf">PDF</button>' +
           '</div>' +
           '</article>';
       }).join("");
@@ -643,8 +647,11 @@ function renderIndex(rows, lyrics) {
       grid.addEventListener("click", event => {
         const button = event.target.closest("[data-preview]");
         if (!button) return;
-        selectItem(button.dataset.preview);
+        selectItem(button.dataset.preview, button.dataset.mode);
       });
+
+      openHtml.addEventListener("click", () => selectItem(currentPreview.id, "page"));
+      openPdf.addEventListener("click", () => selectItem(currentPreview.id, "pdf"));
 
       if (items.length) selectItem(items.find(item => item.pdf_exists)?.id || items[0].id);
     </script>

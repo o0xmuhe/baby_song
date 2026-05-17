@@ -4,7 +4,7 @@ This directory contains one printable A4 landscape page per SSS song.
 
 Generated files:
 
-- `index.html`: browse all printable pages.
+- `index.html`: browse all printable pages with a left-side song list and right-side iframe preview.
 - `pages/`: one HTML page per song.
 - `pdfs/`: one generated PDF per song. This directory is local/generated and ignored by Git.
 - `assets/`: local cover and video still assets for each song.
